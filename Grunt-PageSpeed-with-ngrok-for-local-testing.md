@@ -14,7 +14,7 @@ As outlined in Paul’s tweet a tool to solve this problem is ngrok. Ngrok allow
 Ngrok is available as binary download from it’s own site https://ngrok.com. However, it is also available as a Node module which means we can easily integrate it into our Grunt workflow. To get started lets include ngrok into our project.
 
 ```
-$ npm install ngrok –save-dev
+$ npm install –save-dev ngrok
 ```
 
 Next we need to setup Grunt and our Gruntfile as follows:
@@ -34,12 +34,15 @@ Now that the project has all it’s dependencies, lets focus on the Grunt config
 
 For this example, we’ll assume we have our application around running on http://localhost:8000. Lets start with a very simple skeleton Gruntfile.
 
-``` js 
+``` js
+'use strict'
+
 var ngrok = require(‘ngrok’);
 
 module.exports = function(grunt) {
   
-  // Load grunt tasks require(‘load-grunt-tasks’)(grunt);
+  // Load grunt tasks
+  require(‘load-grunt-tasks’)(grunt);
   	
 };
 ```
@@ -47,13 +50,36 @@ module.exports = function(grunt) {
 In the above Gruntfile we load the ngrok node module and setup our Gruntfile to export our tasks. Finally the load-grunt-tasks module executed to automatically load all our Grunt plugins. Next we’ll configure grunt-pagespeed:
 
 ``` js
+'use strict'
+
 var ngrok = require(‘ngrok’);
 
 module.exports = function(grunt) {
-
-// Load grunt tasks require(‘load-grunt-tasks’)(grunt);
-
-// Grunt configuration grunt.initConfig({ pagespeed: { options: { nokey: true, locale: “en_GB”, threshold: 40 }, local: { options: { strategy: “desktop” } }, mobile: { options: { strategy: “mobile” } } } }); };
+  
+  // Load grunt tasks  
+  require(‘load-grunt-tasks’)(grunt);
+  
+  // Grunt configuration
+  grunt.initConfig({
+    pagespeed: {
+      options: {
+        nokey: true,
+        locale: “en_US”,
+        threshold: 40
+      },
+      local: {
+        options: {
+          strategy: “desktop”
+        }
+      },
+      mobile: {
+        options: {
+          strategy: “mobile”
+        }
+      }
+    }
+  });
+};
 ```
 
 The above defines configuration for the pagespeed task and defines two Grunt targets, one that will run our local dev environment via the the Desktop strategy and another via the mobile strategy.
@@ -61,32 +87,59 @@ The above defines configuration for the pagespeed task and defines two Grunt tar
 As you may have noticed, we haven’t declared a URL in our above configuration. To get the URL, we will use ngrok and then pass the url back to our pagespeed targets. The configuration for this custom task is shown below:
 
 ``` js
+'use strict'
+
 var ngrok = require(‘ngrok’);
 
 module.exports = function(grunt) {
   
-  // Load grunt tasks require(‘load-grunt-tasks’)(grunt);
+  // Load grunt tasks
+  require(‘load-grunt-tasks’)(grunt);
   
-  // Grunt configuration grunt.initConfig({ pagespeed: { options: { nokey: true, locale: “en_G B”, threshold: 40 }, local: { options: { strategy: “desktop” } }, mobile: { options: { strategy: “mobile” } } } });
-  
-  // Register customer task for ngrok grunt.registerTask(‘psi-ngrok’, ‘Run pagespeed with ngrok’, function() { var done = this.async(); var port = 8000;
-  
-  ngrok.connect(port, function(err, url) {
-    if (err !== null) {
-      grunt.fail.fatal(err);
-      return done();
+  // Grunt configuration
+  grunt.initConfig({
+    pagespeed: {
+      options: {
+        nokey: true,
+        locale: “en_US”,
+        threshold: 40
+      },
+      local: {
+        options: {
+          strategy: “desktop”
+        }
+      },
+      mobile: {
+        options: {
+          strategy: “mobile”
+        }
+      }
     }
-    grunt.config.set('pagespeed.options.url', url);
-    grunt.task.run('pagespeed');
-    done();
   });
-});
-// Register default tasks grunt.registerTask(‘default’, [‘psi-ngrok’]); };
+  
+  // Register customer task for ngrok
+  grunt.registerTask(‘psi-ngrok’, ‘Run pagespeed with ngrok’, function() {
+    var done = this.async();
+    var port = 8000;
+    
+    ngrok.connect(port, function(err, url) {
+      if (err !== null) {
+        grunt.fail.fatal(err);
+        return done();
+      }
+      grunt.config.set('pagespeed.options.url', url);
+      grunt.task.run('pagespeed');
+      done();
+    });
+  });
+  
+  // Register default tasks
+  grunt.registerTask(‘default’, [‘psi-ngrok’]); };
 ```
 
-In the above configuration, we introduce a new custom task known as psi-ngrok. The next couple of lines declare the local port that will be mapped to ngrok. As our application is running on port 8000 (e.g. http://localhost:8000), we set this to 8000. Next we call `ngrok.connect`, passing our port in and a callback. The callback defines two parameters, err and url. The important parameter is url which provides us with the public URL that maps to our local development environment.
+In the above configuration, we introduce a new custom task known as `psi-ngrok`. The next couple of lines declare the local port that will be mapped to ngrok. As our application is running on port `8000` (e.g. http://localhost:8000), we set this to `8000`. Next we call `ngrok.connect`, passing our port in and a callback. The callback defines two parameters, err and url. The important parameter is url which provides us with the public URL that maps to our local development environment.
 
-We check whether we have any errors connecting to ngrok but updating our pagespeed task configuration by using grunt.config.set and passing the url in. Finally we call the pagespeed task with grunt.task.run.
+We check whether we have any errors connecting to ngrok but updating our pagespeed task configuration by using `grunt.config.set` and passing the url in. Finally we call the `pagespeed` task with `grunt.task.run`.
 
 ## That&rsquo;s a wrap&hellip;
 Hopefully this will be a helpful starting point in your adventures to automate performance testing with Grunt and PageSpeed Insights against local environments. I’d encourage you to explore the ngrok and Grunt configuration to handle more sophisticated scenarios.
